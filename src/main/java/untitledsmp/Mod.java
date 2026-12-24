@@ -103,3 +103,36 @@ public class Mod implements ModInitializer {
             case "Wither Shot" -> {
                 for (int ring = 1; ring <= 9; ring++) {
                     double radius = ring * 1.8;
+                    int count = 6 + ring * 4;
+                    for (int i = 0; i < count; i++) {
+                        double a = 2 * Math.PI * i / count;
+                        double zig = i % 2 == 0 ? 0.8 : -0.8;
+                        later(w, ring * 5, "summon wither_skull %f %f %f "
+                            + "{dangerous:1b,Motion:[0.0,-0.6,0.0],acceleration_power:0.05d}",
+                            t.x + Math.cos(a) * (radius + zig), t.y + 40 + zig,
+                            t.z + Math.sin(a) * (radius + zig));
+                    }
+                }
+            }
+            case "Warden Rod" -> {
+                for (int i = 0; i < 10; i++) {
+                    double a = 2 * Math.PI * i / 10;
+                    run(w, "summon warden %f %f %f {PersistenceRequired:1b}",
+                        t.x + Math.cos(a) * 4, t.y + 12, t.z + Math.sin(a) * 4);
+                }
+            }
+            case "RailGun" -> {
+                Vec3 d = p.getLookAngle();
+                String tag = "ut_arrow_" + r.nextInt(1000000);
+                for (int i = 0; i < 100; i++)
+                    run(w, "summon arrow %f %f %f {Tags:[\"%s\"],Motion:[%f,%f,%f],damage:100.0d,pickup:0b}",
+                        p.getX() + d.x * 2, p.getEyeY() + d.y * 2, p.getZ() + d.z * 2, tag,
+                        d.x * 4 + r.nextGaussian() * 0.05,
+                        d.y * 4 + r.nextGaussian() * 0.05,
+                        d.z * 4 + r.nextGaussian() * 0.05);
+                later(w, 100, "kill @e[tag=%s]", tag);
+            }
+            case "Rain Rod" -> run(w, "weather rain 180s");
+        }
+    }
+}
