@@ -25,11 +25,18 @@ public class Client implements ClientModInitializer {
 
         @Override
         protected void init() {
-            addRenderableWidget(Button.builder(Component.literal("Orbitals: Nuke Shot"), b -> {
-                minecraft.player.connection.sendCommand(
-                    "give @s fishing_rod[custom_name=\"Nuke Shot\",damage=63]");
-                onClose();
-            }).bounds(width / 2 - 100, height / 2 - 10, 200, 20).build());
+            String[] names = {"Nuke Shot", "Stab Shot", "Wolf Rod", "Wither Shot",
+                "Warden Rod", "RailGun", "Rain Rod"};
+            for (int i = 0; i < names.length; i++) {
+                String n = names[i];
+                String item = n.equals("RailGun") ? "crossbow" : "fishing_rod";
+                int damage = n.equals("RailGun") ? 464 : 63;
+                addRenderableWidget(Button.builder(Component.literal(n), b -> {
+                    minecraft.player.connection.sendCommand(
+                        "give @s " + item + "[custom_name=\"" + n + "\",damage=" + damage + "]");
+                    onClose();
+                }).bounds(width / 2 - 155 + (i % 2) * 160, 30 + (i / 2) * 24, 150, 20).build());
+            }
         }
     }
 }
