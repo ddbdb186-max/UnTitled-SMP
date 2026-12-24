@@ -24,7 +24,6 @@ public class Mod implements ModInitializer {
     static final Set<String> BOTS = Set.of("FlameFrags", "Wemmbu", "SpokeIsHere", "ManePear",
         "ParrotX2", "Ashswagg", "PrinceZam", "Loppezz", "Arachn1d_", "eggchan",
         "Lomedy", "NotSkrilley");
-    // sira: kask, gogusluk, pantolon, bot
     static final Map<String, String[]> TRIMS = Map.of(
         "FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"},
         "Wemmbu", new String[]{null, "raiser amethyst", "raiser amethyst", "raiser amethyst"},
@@ -56,11 +55,9 @@ public class Mod implements ModInitializer {
             }
             later(w, 60, "item replace entity @e[name=%s,limit=1] armor.%s[%s]", bot, ARMOR[i], data);
         }
-        if (bot.equals("SpokeIsHere")) {
+        if (bot.equals("SpokeIsHere"))
             later(w, 60, "item replace entity @e[name=%s,limit=1] weapon.offhand with "
                 + "totem_of_undying[custom_name=\"Totem of Null\",enchantment_glint_override=true]", bot);
-            later(w, 62, "tag @e[name=%s] add ut_totem", bot);
-        }
     }
 
     @Override
@@ -70,9 +67,7 @@ public class Mod implements ModInitializer {
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             String n = entity.getName().getString();
-            if (!BOTS.contains(n)) return;
-            later(world, 1, "tag @e[name=%s] remove ut_totem", n);
-            kit(world, n);
+            if (BOTS.contains(n)) kit(world, n);
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -81,14 +76,6 @@ public class Mod implements ModInitializer {
                     run(t.world(), "%s", t.cmd());
                     TASKS.remove(t);
                 }
-            if (server.getTickCount() % 10 == 0) {
-                String totem = "totem_of_undying[custom_name=\"Totem of Null\"]";
-                String popped = "execute as @e[name=SpokeIsHere,tag=ut_totem]"
-                    + " unless items entity @s weapon.* " + totem
-                    + " unless items entity @s container.* " + totem + " run ";
-                run(server.overworld(), "%s", popped + "execute as @e[tag=ut_null] at @s run tp @s ~ -500 ~");
-                run(server.overworld(), "%s", popped + "tag @s remove ut_totem");
-            }
         });
 
         UseItemCallback.EVENT.register((player, level, hand) -> {
@@ -164,18 +151,31 @@ public class Mod implements ModInitializer {
                 }
             }
             case "Null Rod" -> {
-                for (int i = 0; i < 5; i++) {
-                    double x = t.x + r.nextInt(9) - 4, z = t.z + r.nextInt(9) - 4;
-                    run(w, "summon ender_pearl %f %f %f", x, t.y + 30, z);
-                    later(w, 50, "summon wither_skeleton %f %f %f {Tags:[\"ut_null\",\"ut_fresh\"],"
-                        + "PersistenceRequired:1b,CustomNameVisible:1b,"
-                        + "CustomName:{text:\"NULL_ERR\",obfuscated:true}}", x, t.y + 1, z);
-                }
-                for (String part : ARMOR)
-                    later(w, 51, "item replace entity @e[tag=ut_fresh] armor.%s"
-                        + "[trim={pattern:\"flow\",material:\"netherite\"}]", part);
-                later(w, 51, "item replace entity @e[tag=ut_fresh] weapon.mainhand with netherite_sword");
-                later(w, 52, "tag @e[tag=ut_fresh] remove ut_fresh");
+                String me = p.getName().getString();
+                int x = p.getBlockX(), y = p.getBlockY(), z = p.getBlockZ() + 6;
+                run(w, "tellraw @a [\"\",{\"text\":\"[_________]: \",\"color\":\"white\"},"
+                    + "{\"text\":\"NULL IS COMING TO HELP %s\",\"color\":\"black\"}]", me);
+                run(w, "fill %d %d %d %d %d %d obsidian", x - 1, y - 1, z, x + 2, y + 3, z);
+                run(w, "fill %d %d %d %d %d %d nether_portal[axis=x]", x, y, z, x + 1, y + 2, z);
+                later(w, 20, "summon wither_skeleton %d %d %d {Tags:[\"ut_cmd\"],NoAI:1b,"
+                    + "Invulnerable:1b,CustomNameVisible:1b,CustomName:{text:\"_________\",color:\"white\"}}",
+                    x + 1, y, z - 2);
+                String[] mats = {"netherite", "quartz", "netherite", "netherite"};
+                for (int i = 0; i < 4; i++)
+                    later(w, 21, "item replace entity @e[tag=ut_cmd] armor.%s"
+                        + "[trim={pattern:\"flow\",material:\"%s\"}]", ARMOR[i], mats[i]);
+                later(w, 21, "item replace entity @e[tag=ut_cmd] weapon.mainhand with crossbow");
+                later(w, 60, "summon firework_rocket %d %d %d {LifeTime:30,FireworksItem:{id:"
+                    + "\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
+                    + "{explosions:[{shape:\"large_ball\",colors:[I;16777215]}]}}}}", x + 1, y + 2, z - 2);
+                later(w, 60, "playsound minecraft:item.crossbow.shoot hostile @a %d %d %d", x, y, z);
+                later(w, 110, "tp @e[tag=ut_cmd] %d %d %d", x + 1, y, z);
+                later(w, 112, "tp @e[tag=ut_cmd] ~ -500 ~");
+                later(w, 140, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 10 5 cluster",
+                    me, x, y, z - 2);
+                later(w, 141, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
+                later(w, 142, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
+                later(w, 160, "execute as %s run vexbot teamjoin null", me);
             }
             case "RailGun" -> {
                 Vec3 d = p.getLookAngle();
