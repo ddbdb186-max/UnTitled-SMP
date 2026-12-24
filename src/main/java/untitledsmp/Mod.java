@@ -58,7 +58,7 @@ public class Mod implements ModInitializer {
     record Task(int time, ServerLevel world, String cmd) {}
 
     static final List<Task> TASKS = new ArrayList<>();
-    static final int MAX_PENDING_TASKS = 400; // 2 GB RAM icin kuyruk siniri
+    static final int MAX_PENDING_TASKS = 600; // 2 GB RAM icin dengeli kuyruk siniri
 
     static void run(ServerLevel w, String format, Object... args) {
         MinecraftServer s = w.getServer();
@@ -90,15 +90,12 @@ public class Mod implements ModInitializer {
 
         switch (bot) {
             case "FlameFrags" -> {
-                // Carbonizer (Netherite Spear + Lunge III + diger buyuler)
                 later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_spear"
                     + "[custom_name=\"Carbonizer\",enchantments={lunge:3,sharpness:5,fire_aspect:2,knockback:2,looting:3,unbreaking:3,mending:1}]", bot);
-                // Fragger ve The Flame (kiliclar)
                 later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
                     + "[custom_name=\"Fragger\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3,mending:1}]", bot);
                 later(w, 48, "item replace entity @e[name=%s,limit=1] inventory.2 with netherite_sword"
                     + "[custom_name=\"The Flame\",enchantments={sharpness:5,fire_aspect:2,looting:3,unbreaking:3,mending:1}]", bot);
-                // FlameFrags bannerli kalkan (offhand)
                 later(w, 50, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
                     + "[custom_name=\"Flame Shield\",banner_patterns=["
                     + "{pattern:\"flower\",color:\"yellow\"},"
@@ -108,13 +105,10 @@ public class Mod implements ModInitializer {
                     + "enchantments={unbreaking:3,mending:1}]", bot);
             }
             case "Wemmbu" -> {
-                // Elytra yok; Gambit (breach yok: density 5, mending 1, fire_aspect 2, unbreaking 3, wind_burst 2)
                 later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with mace"
                     + "[custom_name=\"Gambit\",enchantments={density:5,mending:1,fire_aspect:2,unbreaking:3,wind_burst:2}]", bot);
-                // Crucible (wind_burst olmadan breach + diger buyuler)
                 later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with mace"
                     + "[custom_name=\"Crucible\",enchantments={breach:4,density:5,unbreaking:3,fire_aspect:2,mending:1}]", bot);
-                // Wemmbu bannerli kalkan (offhand)
                 later(w, 48, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
                     + "[custom_name=\"Wemmbu Shield\",banner_patterns=["
                     + "{pattern:\"half_horizontal\",color:\"purple\"},"
@@ -258,55 +252,67 @@ public class Mod implements ModInitializer {
                 String me = p.getName().getString();
                 int px = p.getBlockX(), py = p.getBlockY(), pz = p.getBlockZ();
                 int x = px, y = py, z = pz + 5;
-                String cmdTag = "ut_null_cmd_" + (1000 + r.nextInt(9000));
+                String cmdBot = "_________";
 
-                // 1. Ana portal ve komutan cikisi
                 run(w, "fill %d %d %d %d %d %d obsidian", x - 1, y - 1, z, x + 2, y + 3, z);
                 run(w, "fill %d %d %d %d %d %d nether_portal[axis=x]", x, y, z, x + 1, y + 2, z);
                 run(w, "playsound minecraft:item.goat_horn.sound.0 master @a %d %d %d 2.0 1.0", x + 1, y + 1, z);
 
-                later(w, 12, "summon armor_stand %d %d %d {Tags:[\"%s\"],CustomName:\"_________\",CustomNameVisible:1b,"
-                    + "ShowArms:1b,NoGravity:1b,Silent:1b,"
-                    + "active_effects:[{id:\"minecraft:invisibility\",duration:400,amplifier:0,show_particles:0b}]}",
-                    x + 1, y, z + 1, cmdTag);
+                later(w, 8, "execute as %s positioned %d %d %d run vexbot spawn %s", me, x + 1, y, z, cmdBot);
 
                 String[] mats = {"netherite", "quartz", "netherite", "netherite"};
                 for (int i = 0; i < 4; i++) {
-                    later(w, 14, "item replace entity @e[tag=%s,limit=1] armor.%s[trim={pattern:\"flow\",material:\"%s\"}]",
-                        cmdTag, ARMOR[i], mats[i]);
+                    later(w, 12, "item replace entity @e[name=\"%s\",limit=1] armor.%s[trim={pattern:\"flow\",material:\"%s\"}]",
+                        cmdBot, ARMOR[i], mats[i]);
                 }
-                later(w, 14, "item replace entity @e[tag=%s,limit=1] weapon.mainhand with crossbow", cmdTag);
-                later(w, 14, "item replace entity @e[tag=%s,limit=1] weapon.offhand with firework_rocket", cmdTag);
+                later(w, 14, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with crossbow"
+                    + "[charged_projectiles=[{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
+                    + "{explosions:[{shape:\"large_ball\",colors:[I;1118481,16777215]}]}}}]]", cmdBot);
 
-                later(w, 22, "tp @e[tag=%s,limit=1] %d %d %d 0 0", cmdTag, x + 1, y, z - 2);
-                later(w, 30, "tp @e[tag=%s,limit=1] %d %d %d 0 -20", cmdTag, x + 1, y, z - 3);
+                later(w, 20, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z - 2);
+                later(w, 26, "execute as %s run vexbot control %s look up", me, cmdBot);
+                later(w, 30, "execute as %s run vexbot control %s hotbar 1", me, cmdBot);
+                later(w, 34, "execute as %s run vexbot control %s use", me, cmdBot);
 
-                // 2. Havaya bakip fisek atisi
-                later(w, 40, "tp @e[tag=%s,limit=1] ~ ~ ~ ~ -85", cmdTag);
-                later(w, 42, "playsound minecraft:item.crossbow.shoot hostile @a %d %d %d 1.0 1.0", x + 1, y + 1, z - 3);
-                later(w, 42, "summon firework_rocket %d %d %d {Motion:[0.0,1.45,0.0],LifeTime:24,"
-                    + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
-                    + "{explosions:[{shape:\"large_ball\",colors:[I;1118481,16777215]}]}}}}", x + 1, y + 2, z - 3);
+                later(w, 50, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z - 1);
+                later(w, 56, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z);
+                later(w, 60, "kill @e[name=\"%s\"]", cmdBot);
 
-                // 3. Komutan portala doner ve etrafta Null portallari + 5'li cluster acilir
-                later(w, 60, "tp @e[tag=%s,limit=1] %d %d %d 0 0", cmdTag, x + 1, y, z);
-                later(w, 66, "kill @e[tag=%s]", cmdTag);
+                int[][] portals = {
+                    {-8, 0, 2}, {8, 0, 2}, {-12, 0, -4}, {12, 0, -4},
+                    {-6, 0, 9}, {6, 0, 9}, {0, 0, 12},
+                    {-7, 5, 3}, {7, 6, 3}, {0, 8, 5}, {-4, 10, -2}, {5, 9, -2}
+                };
 
-                int[][] offsets = {{5, 0, 0}, {-5, 0, 0}, {0, 0, 5}, {0, 4, -4}};
-                for (int[] off : offsets) {
-                    int ox = x + off[0], oy = y + off[1], oz = z + off[2];
-                    later(w, 68, "fill %d %d %d %d %d %d obsidian", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
-                    later(w, 68, "fill %d %d %d %d %d %d nether_portal[axis=x]", ox, oy, oz, ox + 1, oy + 2, oz);
-                    later(w, 125, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                int t0 = 64;
+                for (int i = 0; i < portals.length; i++) {
+                    int ox = x + portals[i][0];
+                    int oy = y + portals[i][1];
+                    int oz = z + portals[i][2];
+                    int openAt = t0 + i * 2;
+
+                    later(w, openAt, "fill %d %d %d %d %d %d obsidian", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                    later(w, openAt + 1, "fill %d %d %d %d %d %d nether_portal[axis=x]", ox, oy, oz, ox + 1, oy + 2, oz);
+                    later(w, openAt + 3, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 3 3 cluster",
+                        me, ox + 1, oy, oz);
+                    later(w, 130, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                }
+
+                for (int f = 0; f < 4; f++) {
+                    int fx = x + (f - 1) * 4;
+                    int fy = y + 14 + (f % 2) * 2;
+                    int fz = z + 4;
+                    later(w, 76 + f * 6, "summon firework_rocket %d %d %d {LifeTime:1,"
+                        + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
+                        + "{explosions:[{shape:\"burst\",colors:[I;16777215,1118481]}]}}}}", fx, fy, fz);
                 }
 
                 later(w, 72, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 5 5 cluster",
                     me, x + 1, y, z);
-                later(w, 78, "execute as %s run vexbot teamjoin null", me);
+                later(w, 82, "execute as %s run vexbot teamjoin null", me);
 
-                // 4. Ana portali temizle (2 GB RAM dostu)
-                later(w, 125, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
-                later(w, 126, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
+                later(w, 130, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
+                later(w, 131, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
             }
             case "RailGun" -> {
                 Vec3 d = p.getLookAngle();
