@@ -31,6 +31,28 @@ public class Client implements ClientModInitializer {
     static class Menu extends Screen {
         static final int W = 360, H = 236;
         final String[] tabs = {"Home", "Orbitals", "Kits", "Bots", "Teams", "Maps", "Settings"};
+        final String[] tabSubtitles = {
+            "Unstable SMP kontrol merkezi, hizli aksiyonlar ve durum ozeti.",
+            "Olta ve enerji silahlarini ver: patlama, isinlanma ve alan etkileri.",
+            "VexBot kitlerini aninda ver ve ozel ekipmanlari test et.",
+            "Oyuncu botlarini cagir, trimlerini ve loadoutlarini kontrol et.",
+            "Takim islemleri ve Null / SMP koordinasyonu.",
+            "Ozel arenalar ve harita tetikleyicileri.",
+            "Arayuz olcegi ve bot sayisi ayarlari."
+        };
+        final String[] homeActions = {
+            "2v1000 Map Baslat",
+            "Null Rod Al",
+            "RailGun Al",
+            "Null Pearl Cannon",
+            "Wemmbu Spawnla",
+            "eggchan Spawnla",
+            "Ayarlara Git"
+        };
+        final Item[] homeIcons = {
+            Items.MAP, Items.FISHING_ROD, Items.CROSSBOW, Items.ENDER_PEARL,
+            Items.PLAYER_HEAD, Items.PLAYER_HEAD, Items.COMPARATOR
+        };
         final String[] names = {
             "Nuke Shot", "Stab Shot", "Wolf Rod", "Wither Shot",
             "Warden Rod", "RailGun", "Rain Rod", "Null Rod", "Null Ender Pearl Rod"
@@ -67,7 +89,7 @@ public class Client implements ClientModInitializer {
         final int[] sizes = {45, 50, 60, 65, 100};
         final int[] nullCounts = {5, 10};
         final int[] wardenCounts = {3, 6, 10};
-        int tab = 1;
+        int tab = 0;
 
         Menu() { super(Component.literal("UnTitledSMP")); }
 
@@ -85,6 +107,25 @@ public class Client implements ClientModInitializer {
             g.drawString(font, text, x + 27, y + 7, 0xFFFFFFFF);
         }
 
+        void giveRod(String itemName) {
+            if (minecraft == null || minecraft.player == null) return;
+            minecraft.player.connection.sendCommand(
+                "give @s fishing_rod[custom_name=\"" + itemName + "\",damage=0]");
+        }
+
+        void giveRailGun() {
+            if (minecraft == null || minecraft.player == null) return;
+            minecraft.player.connection.sendCommand(
+                "give @s crossbow[custom_name=\"RailGun\",max_damage=1,damage=0,charged_projectiles=[{id:\"minecraft:arrow\",count:1}]]");
+        }
+
+        void start2v1000() {
+            if (minecraft == null || minecraft.player == null) return;
+            String playerName = minecraft.player.getName().getString();
+            minecraft.player.connection.sendCommand(
+                "execute as " + playerName + " at @s run vexbot 2v1000");
+        }
+
         @Override
         public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
             float s = scale();
@@ -95,15 +136,25 @@ public class Client implements ClientModInitializer {
             g.pose().scale(s, s);
             g.fill(-2, -2, W + 2, H + 2, 0xFF8B6CFF);
             g.fill(0, 0, W, H, 0xFF121217);
+            g.fill(0, 0, 100, H, 0xFF171620);
             g.drawString(font, "UnTitledSMP", 8, 10, 0xFF8B6CFF);
             for (int i = 0; i < tabs.length; i++) {
                 int y = 28 + i * 24;
                 if (i == tab) g.fill(4, y, 96, y + 22, 0xFF2A2545);
-                g.drawString(font, tabs[i], 12, y + 7, 0xFFDDDDDD);
+                g.drawString(font, tabs[i], 12, y + 7, i == tab ? 0xFFFFFFFF : 0xFFDDDDDD);
             }
-            g.drawString(font, tabs[tab], 112, 10, 0xFFFFFFFF);
+            g.drawString(font, tabs[tab], 112, 8, 0xFFFFFFFF);
+            g.drawString(font, tabSubtitles[tab], 112, 19, 0xFF9A98B0);
             g.drawString(font, "X", W - 16, 10, 0xFFFFFFFF);
-            if (tab == 1) {
+            if (tab == 0) {
+                g.fill(112, 30, 352, 54, 0xFF1A1926);
+                g.drawString(font, "Null Bot: " + Mod.nullBotCount + "  |  Warden: " + Mod.wardenCount + "  |  Boyut: %" + size,
+                    118, 38, 0xFFC8BEFF);
+                for (int i = 0; i < homeActions.length; i++) {
+                    int y = 58 + i * 24;
+                    box(g, 112, y, 240, homeIcons[i], homeActions[i], mx, my);
+                }
+            } else if (tab == 1) {
                 for (int i = 0; i < names.length; i++)
                     box(g, 112, 32 + i * 21, 240, icons[i], names[i], mx, my);
             } else if (tab == 2) {
@@ -129,8 +180,7 @@ public class Client implements ClientModInitializer {
                     box(g, 234, 74 + i * 20, 118, Items.SCULK_SHRIEKER, "Warden: " + wardenCounts[i]
                         + (Mod.wardenCount == wardenCounts[i] ? " *" : ""), mx, my);
             } else {
-                g.drawString(font, tab == 0 ? "Soldan bir bolum sec." : "Yakinda...",
-                    112, 36, 0xFF9090A0);
+                g.drawString(font, "Yakinda...", 112, 36, 0xFF9090A0);
             }
             g.pose().popMatrix();
         }
@@ -153,20 +203,39 @@ public class Client implements ClientModInitializer {
             }
             if (x >= 112 && x < W - 8 && y >= 32 && minecraft.player != null) {
                 String playerName = minecraft.player.getName().getString();
-                if (tab == 1) {
+                if (tab == 0 && y >= 58) {
+                    int i = (int) (y - 58) / 24;
+                    if (i >= 0 && i < homeActions.length) {
+                        switch (i) {
+                            case 0 -> { start2v1000(); onClose(); }
+                            case 1 -> { giveRod("Null Rod"); onClose(); }
+                            case 2 -> { giveRailGun(); onClose(); }
+                            case 3 -> {
+                                minecraft.player.connection.sendCommand("vexbot null pearlcannon");
+                                onClose();
+                            }
+                            case 4 -> {
+                                minecraft.player.connection.sendCommand("vexbot spawn Wemmbu");
+                                onClose();
+                            }
+                            case 5 -> {
+                                minecraft.player.connection.sendCommand("vexbot spawn eggchan");
+                                onClose();
+                            }
+                            case 6 -> tab = 6;
+                        }
+                    }
+                } else if (tab == 1) {
                     int i = (int) (y - 32) / 21;
                     if (i >= 0 && i < names.length) {
                         String itemName = names[i];
                         if (itemName.equals("Null Ender Pearl Rod")) {
-                            minecraft.player.connection.sendCommand(
-                                "give @s fishing_rod[custom_name=\"Null Ender Pearl Rod\",damage=0]");
+                            giveRod(itemName);
                             minecraft.player.connection.sendCommand("vexbot null pearlcannon");
                         } else if (itemName.equals("RailGun")) {
-                            minecraft.player.connection.sendCommand(
-                                "give @s crossbow[custom_name=\"RailGun\",max_damage=1,damage=0,charged_projectiles=[{id:\"minecraft:arrow\",count:1}]]");
+                            giveRailGun();
                         } else {
-                            minecraft.player.connection.sendCommand(
-                                "give @s fishing_rod[custom_name=\"" + itemName + "\",damage=0]");
+                            giveRod(itemName);
                         }
                         onClose();
                     }
@@ -190,7 +259,7 @@ public class Client implements ClientModInitializer {
                 } else if (tab == 5) {
                     int i = (int) (y - 32) / 24;
                     if (i == 0) {
-                        minecraft.player.connection.sendCommand("trigger lobby");
+                        start2v1000();
                         onClose();
                     }
                 } else if (tab == 6) {
