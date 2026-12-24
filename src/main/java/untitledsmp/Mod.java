@@ -64,7 +64,7 @@ public class Mod implements ModInitializer {
         "feet with netherite_boots"
     };
 
-    record Task(int time, ServerLevel world, String cmd) {}
+    record Task(int time, ServerLevel world, String cmd, Runnable action) {}
 
     static final List<Task> TASKS = new ArrayList<>();
     static final int MAX_PENDING_TASKS = 600;
@@ -82,7 +82,18 @@ public class Mod implements ModInitializer {
         TASKS.add(new Task(
             w.getServer().getTickCount() + Math.max(0, ticks),
             w,
-            String.format(Locale.ROOT, format, args)
+            String.format(Locale.ROOT, format, args),
+            null
+        ));
+    }
+
+    static void laterRun(ServerLevel w, int ticks, Runnable action) {
+        if (TASKS.size() >= MAX_PENDING_TASKS) return;
+        TASKS.add(new Task(
+            w.getServer().getTickCount() + Math.max(0, ticks),
+            w,
+            null,
+            action
         ));
     }
 
@@ -229,7 +240,8 @@ public class Mod implements ModInitializer {
             while (it.hasNext()) {
                 Task t = it.next();
                 if (now >= t.time()) {
-                    run(t.world(), "%s", t.cmd());
+                    if (t.cmd() != null) run(t.world(), "%s", t.cmd());
+                    if (t.action() != null) t.action().run();
                     it.remove();
                 }
             }
@@ -267,7 +279,7 @@ public class Mod implements ModInitializer {
                     later(w, delay, "summon firework_rocket %f %f %f {LifeTime:1,"
                         + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
                         + "{explosions:[{shape:\"large_ball\",colors:[I;16753920,16724787]}]}}}}", t.x, t.y + 2 + wave * 4, t.z);
-                    later(w, delay, () -> {
+                    laterRun(w, delay, () -> {
                         clearBlocksNoDrop(w, (int) (t.x - rad), (int) (t.y - 3), (int) (t.z - rad),
                             (int) (t.x + rad), (int) (t.y + 5), (int) (t.z + rad), false);
                         damageAreaNoDrop(w, t.x, t.y, t.z, rad + 2.0, 45.0f, p);
@@ -279,7 +291,7 @@ public class Mod implements ModInitializer {
                 int bz = (int) Math.floor(t.z);
                 for (int y = -64; y <= 320; y += 3) {
                     final int sy = y;
-                    later(w, 6 + Math.max(0, (320 - y) / 40), () -> {
+                    laterRun(w, 6 + Math.max(0, (320 - y) / 40), () -> {
                         BlockPos center = new BlockPos(bx, sy, bz);
                         if (w.getBlockState(center).is(Blocks.OBSIDIAN)) return;
                         clearBlocksNoDrop(w, bx - 1, sy, bz - 1, bx + 1, sy + 2, bz + 1, false);
@@ -311,7 +323,7 @@ public class Mod implements ModInitializer {
                             + "{dangerous:1b,Motion:[0.0,-0.65,0.0],acceleration_power:0.06d}",
                             wx, t.y + 32, wz);
                     }
-                    later(w, ring * 3 + 12, () -> {
+                    laterRun(w, ring * 3 + 12, () -> {
                         clearBlocksNoDrop(w, (int) (t.x - radius), (int) (t.y - 3), (int) (t.z - radius),
                             (int) (t.x + radius), (int) (t.y + 4), (int) (t.z + radius), true);
                         damageAreaNoDrop(w, t.x, t.y, t.z, radius + 2.0, 32.0f, p);
