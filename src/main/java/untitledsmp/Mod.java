@@ -2,6 +2,7 @@ package untitledsmp;
 
 import java.util.*;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.Registry;
@@ -19,7 +20,17 @@ import net.minecraft.world.phys.Vec3;
 
 public class Mod implements ModInitializer {
     static final Set<String> RODS = Set.of("Nuke Shot", "Stab Shot", "Wolf Rod",
-        "Wither Shot", "Warden Rod", "Rain Rod");
+        "Wither Shot", "Warden Rod", "Rain Rod", "Null Rod");
+    static final Set<String> BOTS = Set.of("FlameFrags", "Wemmbu", "SpokeIsHere", "ManePear",
+        "ParrotX2", "Ashswagg", "PrinceZam", "Loppezz", "Arachn1d_", "eggchan",
+        "Lomedy", "NotSkrilley");
+    // sira: kask, gogusluk, pantolon, bot
+    static final Map<String, String[]> TRIMS = Map.of(
+        "FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"},
+        "Wemmbu", new String[]{null, "raiser amethyst", "raiser amethyst", "raiser amethyst"},
+        "SpokeIsHere", new String[]{"rib netherite", "rib redstone", "rib netherite", "rib netherite"});
+    static final String[] ARMOR = {"head with netherite_helmet", "chest with netherite_chestplate",
+        "legs with netherite_leggings", "feet with netherite_boots"};
     record Task(int time, ServerLevel world, String cmd) {}
     static final List<Task> TASKS = new ArrayList<>();
 
@@ -35,10 +46,34 @@ public class Mod implements ModInitializer {
             String.format(Locale.ROOT, format, args)));
     }
 
+    static void kit(ServerLevel w, String bot) {
+        String[] trim = TRIMS.getOrDefault(bot, new String[4]);
+        for (int i = 0; i < 4; i++) {
+            String data = "enchantments={protection:4}";
+            if (trim[i] != null) {
+                String[] s = trim[i].split(" ");
+                data += ",trim={pattern:\"" + s[0] + "\",material:\"" + s[1] + "\"}";
+            }
+            later(w, 60, "item replace entity @e[name=%s,limit=1] armor.%s[%s]", bot, ARMOR[i], data);
+        }
+        if (bot.equals("SpokeIsHere")) {
+            later(w, 60, "item replace entity @e[name=%s,limit=1] weapon.offhand with "
+                + "totem_of_undying[custom_name=\"Totem of Null\",enchantment_glint_override=true]", bot);
+            later(w, 62, "tag @e[name=%s] add ut_totem", bot);
+        }
+    }
+
     @Override
     public void onInitialize() {
         Identifier id = Identifier.fromNamespaceAndPath("untitledsmp", "required");
         Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
+
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            String n = entity.getName().getString();
+            if (!BOTS.contains(n)) return;
+            later(world, 1, "tag @e[name=%s] remove ut_totem", n);
+            kit(world, n);
+        });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (Task t : new ArrayList<>(TASKS))
@@ -46,6 +81,14 @@ public class Mod implements ModInitializer {
                     run(t.world(), "%s", t.cmd());
                     TASKS.remove(t);
                 }
+            if (server.getTickCount() % 10 == 0) {
+                String totem = "totem_of_undying[custom_name=\"Totem of Null\"]";
+                String popped = "execute as @e[name=SpokeIsHere,tag=ut_totem]"
+                    + " unless items entity @s weapon.* " + totem
+                    + " unless items entity @s container.* " + totem + " run ";
+                run(server.overworld(), "%s", popped + "execute as @e[tag=ut_null] at @s run tp @s ~ -500 ~");
+                run(server.overworld(), "%s", popped + "tag @s remove ut_totem");
+            }
         });
 
         UseItemCallback.EVENT.register((player, level, hand) -> {
@@ -84,7 +127,6 @@ public class Mod implements ModInitializer {
                 }
             }
             case "Stab Shot" -> {
-                // 1 saniye sonra cik ve aninda patla
                 for (double y = t.y; y > -64; y -= 3)
                     later(w, 20, "summon tnt %f %f %f {fuse:0,NoGravity:1b}", t.x, y, t.z);
             }
@@ -117,9 +159,23 @@ public class Mod implements ModInitializer {
             case "Warden Rod" -> {
                 for (int i = 0; i < 10; i++) {
                     double a = 2 * Math.PI * i / 10;
-                    run(w, "summon warden %f %f %f {PersistenceRequired:1b}",
+                    run(w, "summon warden %f %f %f",
                         t.x + Math.cos(a) * 4, t.y + 12, t.z + Math.sin(a) * 4);
                 }
+            }
+            case "Null Rod" -> {
+                for (int i = 0; i < 5; i++) {
+                    double x = t.x + r.nextInt(9) - 4, z = t.z + r.nextInt(9) - 4;
+                    run(w, "summon ender_pearl %f %f %f", x, t.y + 30, z);
+                    later(w, 50, "summon wither_skeleton %f %f %f {Tags:[\"ut_null\",\"ut_fresh\"],"
+                        + "PersistenceRequired:1b,CustomNameVisible:1b,"
+                        + "CustomName:{text:\"NULL_ERR\",obfuscated:true}}", x, t.y + 1, z);
+                }
+                for (String part : ARMOR)
+                    later(w, 51, "item replace entity @e[tag=ut_fresh] armor.%s"
+                        + "[trim={pattern:\"flow\",material:\"netherite\"}]", part);
+                later(w, 51, "item replace entity @e[tag=ut_fresh] weapon.mainhand with netherite_sword");
+                later(w, 52, "tag @e[tag=ut_fresh] remove ut_fresh");
             }
             case "RailGun" -> {
                 Vec3 d = p.getLookAngle();
