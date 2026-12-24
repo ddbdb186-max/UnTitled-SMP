@@ -12,6 +12,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -19,16 +20,21 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class Mod implements ModInitializer {
     static final Set<String> RODS = Set.of(
         "Nuke Shot", "Stab Shot", "Wolf Rod", "Wither Shot",
-        "Warden Rod", "Rain Rod", "Null Rod"
+        "Warden Rod", "Rain Rod", "Null Rod", "Null Ender Pearl Rod"
     );
 
     static final Set<String> BOTS = Set.of(
@@ -37,9 +43,14 @@ public class Mod implements ModInitializer {
         "Arachn1d_", "eggchan", "Lomedy", "NotSkrilley"
     );
 
+    // Settings uzerinden ayarlanabilen degerler
+    static int nullBotCount = 5;
+    static int wardenCount = 6;
+
+    // Wemmbu kask trimi bilincli olarak null (no trim), chest/legs/feet amethyst
     static final Map<String, String[]> TRIMS = Map.ofEntries(
         Map.entry("FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"}),
-        Map.entry("Wemmbu", new String[]{"tide diamond", "raiser amethyst", "raiser amethyst", "raiser amethyst"}),
+        Map.entry("Wemmbu", new String[]{null, "raiser amethyst", "sentry amethyst", "raiser amethyst"}),
         Map.entry("SpokeIsHere", new String[]{"rib netherite", "rib redstone", "rib netherite", "rib netherite"}),
         Map.entry("ManePear", new String[]{"sentry gold", "sentry gold", "ward emerald", "ward emerald"}),
         Map.entry("eggchan", new String[]{"spire amethyst", "spire amethyst", "silence amethyst", "silence amethyst"}),
@@ -58,7 +69,7 @@ public class Mod implements ModInitializer {
     record Task(int time, ServerLevel world, String cmd) {}
 
     static final List<Task> TASKS = new ArrayList<>();
-    static final int MAX_PENDING_TASKS = 600; // 2 GB RAM icin dengeli kuyruk siniri
+    static final int MAX_PENDING_TASKS = 600;
 
     static void run(ServerLevel w, String format, Object... args) {
         MinecraftServer s = w.getServer();
@@ -77,26 +88,73 @@ public class Mod implements ModInitializer {
         ));
     }
 
+    static void clearBlocksNoDrop(ServerLevel w, int x1, int y1, int z1, int x2, int y2, int z2, boolean breakObsidian) {
+        int minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+        int minY = Math.max(-64, Math.min(y1, y2)), maxY = Math.min(320, Math.max(y1, y2));
+        int minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    Block b = w.getBlockState(pos).getBlock();
+                    if (b == Blocks.AIR || b == Blocks.BEDROCK || b == Blocks.NETHER_PORTAL) continue;
+                    if (!breakObsidian && b == Blocks.OBSIDIAN) continue;
+                    w.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
+    static void damageAreaNoDrop(ServerLevel w, double cx, double cy, double cz, double radius, float amount, Entity source) {
+        AABB box = new AABB(cx - radius, cy - radius, cz - radius, cx + radius, cy + radius, cz + radius);
+        for (LivingEntity e : w.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (e.isAlive()) {
+                e.hurt(w.damageSources().magic(), amount);
+            }
+        }
+    }
+
+    static void giveCommonEssentials(ServerLevel w, String bot) {
+        later(w, 42, "item replace entity @e[name=\"%s\",limit=1] hotbar.3 with netherite_sword"
+            + "[custom_name=\"Sword\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3,mending:1}]", bot);
+        later(w, 43, "item replace entity @e[name=\"%s\",limit=1] hotbar.4 with netherite_axe"
+            + "[custom_name=\"Axe\",enchantments={sharpness:5,efficiency:5,unbreaking:3,mending:1}]", bot);
+        later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.5 with netherite_pickaxe"
+            + "[custom_name=\"Pickaxe\",enchantments={efficiency:5,fortune:3,unbreaking:3,mending:1}]", bot);
+        later(w, 45, "item replace entity @e[name=\"%s\",limit=1] hotbar.6 with ender_pearl[count=16]", bot);
+        later(w, 46, "item replace entity @e[name=\"%s\",limit=1] hotbar.7 with golden_apple[count=16]", bot);
+        later(w, 47, "item replace entity @e[name=\"%s\",limit=1] hotbar.8 with ender_chest", bot);
+
+        // Strength II, Speed II, Fire Resistance iksirleri
+        later(w, 48, "item replace entity @e[name=\"%s\",limit=1] inventory.9 with potion"
+            + "[count=3,potion_contents={potion:\"minecraft:strong_strength\",custom_effects:[{id:\"minecraft:strength\",duration:6000,amplifier:1}]}]", bot);
+        later(w, 49, "item replace entity @e[name=\"%s\",limit=1] inventory.10 with potion"
+            + "[count=3,potion_contents={potion:\"minecraft:strong_swiftness\",custom_effects:[{id:\"minecraft:speed\",duration:6000,amplifier:1}]}]", bot);
+        later(w, 50, "item replace entity @e[name=\"%s\",limit=1] inventory.11 with potion"
+            + "[count=3,potion_contents={potion:\"minecraft:fire_resistance\",custom_effects:[{id:\"minecraft:fire_resistance\",duration:6000,amplifier:0}]}]", bot);
+    }
+
     static void kit(ServerLevel w, String bot) {
         String[] trim = TRIMS.getOrDefault(bot, new String[4]);
         for (int i = 0; i < 4; i++) {
-            String data = "enchantments={protection:4,unbreaking:3}";
+            String data = "enchantments={protection:4,unbreaking:3,mending:1}";
             if (trim[i] != null) {
                 String[] s = trim[i].split(" ");
                 data += ",trim={pattern:\"" + s[0] + "\",material:\"" + s[1] + "\"}";
             }
-            later(w, 40, "item replace entity @e[name=%s,limit=1] armor.%s[%s]", bot, ARMOR[i], data);
+            later(w, 40, "item replace entity @e[name=\"%s\",limit=1] armor.%s[%s]", bot, ARMOR[i], data);
         }
+        giveCommonEssentials(w, bot);
 
         switch (bot) {
             case "FlameFrags" -> {
-                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_spear"
+                later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_spear"
                     + "[custom_name=\"Carbonizer\",enchantments={lunge:3,sharpness:5,fire_aspect:2,knockback:2,looting:3,unbreaking:3,mending:1}]", bot);
-                later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
+                later(w, 46, "item replace entity @e[name=\"%s\",limit=1] hotbar.1 with netherite_sword"
                     + "[custom_name=\"Fragger\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3,mending:1}]", bot);
-                later(w, 48, "item replace entity @e[name=%s,limit=1] inventory.2 with netherite_sword"
+                later(w, 48, "item replace entity @e[name=\"%s\",limit=1] hotbar.2 with netherite_sword"
                     + "[custom_name=\"The Flame\",enchantments={sharpness:5,fire_aspect:2,looting:3,unbreaking:3,mending:1}]", bot);
-                later(w, 50, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
+                later(w, 50, "item replace entity @e[name=\"%s\",limit=1] weapon.offhand with shield"
                     + "[custom_name=\"Flame Shield\",banner_patterns=["
                     + "{pattern:\"flower\",color:\"yellow\"},"
                     + "{pattern:\"rhombus\",color:\"black\"},"
@@ -105,23 +163,35 @@ public class Mod implements ModInitializer {
                     + "enchantments={unbreaking:3,mending:1}]", bot);
             }
             case "Wemmbu" -> {
-                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with mace"
+                later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with mace"
                     + "[custom_name=\"Gambit\",enchantments={density:5,mending:1,fire_aspect:2,unbreaking:3,wind_burst:2}]", bot);
-                later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with mace"
+                later(w, 46, "item replace entity @e[name=\"%s\",limit=1] hotbar.1 with mace"
                     + "[custom_name=\"Crucible\",enchantments={breach:4,density:5,unbreaking:3,fire_aspect:2,mending:1}]", bot);
-                later(w, 48, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
+                later(w, 48, "item replace entity @e[name=\"%s\",limit=1] hotbar.2 with netherite_spear"
+                    + "[custom_name=\"Spear\",enchantments={lunge:3,sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
+                later(w, 50, "item replace entity @e[name=\"%s\",limit=1] inventory.12 with elytra"
+                    + "[custom_name=\"Elytra\",enchantments={unbreaking:3,mending:1}]", bot);
+                later(w, 52, "item replace entity @e[name=\"%s\",limit=1] weapon.offhand with shield"
                     + "[custom_name=\"Wemmbu Shield\",banner_patterns=["
                     + "{pattern:\"half_horizontal\",color:\"purple\"},"
                     + "{pattern:\"piglin\",color:\"black\"}],"
                     + "enchantments={unbreaking:3,mending:1}]", bot);
             }
+            case "ManePear" -> {
+                later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_spear"
+                    + "[custom_name=\"Mane Spear\",enchantments={lunge:3,sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
+                later(w, 46, "item replace entity @e[name=\"%s\",limit=1] hotbar.1 with mace"
+                    + "[custom_name=\"Mace\",enchantments={density:5,breach:4,wind_burst:3,fire_aspect:2,unbreaking:3,mending:1}]", bot);
+                later(w, 48, "item replace entity @e[name=\"%s\",limit=1] inventory.12 with elytra"
+                    + "[custom_name=\"Elytra\",enchantments={unbreaking:3,mending:1}]", bot);
+            }
             case "SpokeIsHere" -> {
-                later(w, 44, "execute as @e[name=%s,limit=1] run vexbot null totemofnull", bot);
-                later(w, 46, "item replace entity @e[name=%s,limit=1] weapon.offhand with "
+                later(w, 44, "execute as @e[name=\"%s\",limit=1] run vexbot null totemofnull", bot);
+                later(w, 46, "item replace entity @e[name=\"%s\",limit=1] weapon.offhand with "
                     + "totem_of_undying[custom_name=\"Totem of Null\",enchantment_glint_override=true]", bot);
-                later(w, 48, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+                later(w, 48, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_sword"
                     + "[custom_name=\"Spoke Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
-                later(w, 50, "item replace entity @e[name=%s,limit=1] inventory.1 with shield"
+                later(w, 50, "item replace entity @e[name=\"%s\",limit=1] hotbar.1 with shield"
                     + "[custom_name=\"Spoke Shield\",banner_patterns=["
                     + "{pattern:\"gradient_up\",color:\"lime\"},"
                     + "{pattern:\"gradient_up\",color:\"light_blue\"},"
@@ -130,23 +200,17 @@ public class Mod implements ModInitializer {
                     + "{pattern:\"stripe_center\",color:\"white\"}],"
                     + "enchantments={unbreaking:3,mending:1}]", bot);
             }
-            case "ManePear" -> {
-                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with trident"
-                    + "[custom_name=\"Mane Spear\",enchantments={sharpness:5,loyalty:3,unbreaking:3,mending:1}]", bot);
-                later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
-                    + "[custom_name=\"Speed Blade\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3}]", bot);
-            }
             case "eggchan" -> {
-                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+                later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_sword"
                     + "[custom_name=\"Eggchan Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
-                later(w, 46, "item replace entity @e[name=%s,limit=1] weapon.offhand with writable_book"
+                later(w, 46, "item replace entity @e[name=\"%s\",limit=1] weapon.offhand with writable_book"
                     + "[custom_name=\"Eggchan Codex\",enchantment_glint_override=true]", bot);
             }
-            case "ParrotX2" -> later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+            case "ParrotX2" -> later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_sword"
                 + "[custom_name=\"Farlands Edge\",enchantments={sharpness:5,unbreaking:3,mending:1}]", bot);
-            case "PrinceZam" -> later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_axe"
+            case "PrinceZam" -> later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_axe"
                 + "[custom_name=\"Zam Axe\",enchantments={sharpness:5,efficiency:5,unbreaking:3,mending:1}]", bot);
-            case "Ashswagg" -> later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+            case "Ashswagg" -> later(w, 44, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with netherite_sword"
                 + "[custom_name=\"Ash Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3}]", bot);
         }
     }
@@ -200,20 +264,32 @@ public class Mod implements ModInitializer {
 
         switch (name) {
             case "Nuke Shot" -> {
-                run(w, "summon tnt %f %f %f {fuse:90}", t.x, t.y + 45, t.z);
-                for (int ring = 1; ring <= 8; ring++) {
-                    double radius = ring * 2.5;
-                    int count = Math.min(24, ring * 6);
-                    for (int i = 0; i < count; i++) {
-                        double a = 2 * Math.PI * i / count;
-                        run(w, "summon tnt %f %f %f {fuse:90}",
-                            t.x + Math.cos(a) * radius, t.y + 45, t.z + Math.sin(a) * radius);
-                    }
+                for (int wave = 0; wave < 4; wave++) {
+                    int delay = wave * 4;
+                    double rad = 4.0 + wave * 3.0;
+                    later(w, delay, "summon firework_rocket %f %f %f {LifeTime:1,"
+                        + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
+                        + "{explosions:[{shape:\"large_ball\",colors:[I;16753920,16724787]}]}}}}", t.x, t.y + 2 + wave * 4, t.z);
+                    later(w, delay, () -> {
+                        clearBlocksNoDrop(w, (int) (t.x - rad), (int) (t.y - 3), (int) (t.z - rad),
+                            (int) (t.x + rad), (int) (t.y + 5), (int) (t.z + rad), false);
+                        damageAreaNoDrop(w, t.x, t.y, t.z, rad + 2.0, 45.0f, p);
+                    });
                 }
             }
             case "Stab Shot" -> {
-                for (double y = t.y; y > -64; y -= 4)
-                    later(w, 20, "summon tnt %f %f %f {fuse:0,NoGravity:1b}", t.x, y, t.z);
+                // Bedrock (-64) seviyesinden en uste (320) kadar dikey sutun; obsidiyen icinden gecmez / kirmaz
+                int bx = (int) Math.floor(t.x);
+                int bz = (int) Math.floor(t.z);
+                for (int y = -64; y <= 320; y += 3) {
+                    final int sy = y;
+                    later(w, 6 + Math.max(0, (320 - y) / 40), () -> {
+                        BlockPos center = new BlockPos(bx, sy, bz);
+                        if (w.getBlockState(center).is(Blocks.OBSIDIAN)) return;
+                        clearBlocksNoDrop(w, bx - 1, sy, bz - 1, bx + 1, sy + 2, bz + 1, false);
+                        damageAreaNoDrop(w, bx + 0.5, sy + 1.0, bz + 0.5, 2.5, 40.0f, p);
+                    });
+                }
             }
             case "Wolf Rod" -> {
                 UUID u = p.getUUID();
@@ -228,25 +304,45 @@ public class Mod implements ModInitializer {
                 later(w, 2000, "kill @e[tag=%s]", tag);
             }
             case "Wither Shot" -> {
-                for (int ring = 1; ring <= 5; ring++) {
-                    double radius = ring * 2.2;
-                    int count = 5 + ring * 3;
+                // Wither Cannon: obsidiyeni kirabilir + yogun wither kafatasi
+                for (int ring = 1; ring <= 6; ring++) {
+                    double radius = ring * 2.0;
+                    int count = 6 + ring * 3;
                     for (int i = 0; i < count; i++) {
                         double a = 2 * Math.PI * i / count;
-                        later(w, ring * 5, "summon wither_skull %f %f %f "
-                            + "{dangerous:1b,Motion:[0.0,-0.55,0.0],acceleration_power:0.05d}",
-                            t.x + Math.cos(a) * (radius + (i % 2 == 0 ? 0.6 : -0.6)),
-                            t.y + 35,
-                            t.z + Math.sin(a) * (radius + (i % 2 == 0 ? 0.6 : -0.6)));
+                        double wx = t.x + Math.cos(a) * radius;
+                        double wz = t.z + Math.sin(a) * radius;
+                        later(w, ring * 3, "summon wither_skull %f %f %f "
+                            + "{dangerous:1b,Motion:[0.0,-0.65,0.0],acceleration_power:0.06d}",
+                            wx, t.y + 32, wz);
                     }
+                    later(w, ring * 3 + 12, () -> {
+                        clearBlocksNoDrop(w, (int) (t.x - radius), (int) (t.y - 3), (int) (t.z - radius),
+                            (int) (t.x + radius), (int) (t.y + 4), (int) (t.z + radius), true);
+                        damageAreaNoDrop(w, t.x, t.y, t.z, radius + 2.0, 32.0f, p);
+                    });
                 }
             }
             case "Warden Rod" -> {
-                for (int i = 0; i < 6; i++) {
-                    double a = 2 * Math.PI * i / 6;
-                    run(w, "summon warden %f %f %f",
-                        t.x + Math.cos(a) * 3.5, t.y + 10, t.z + Math.sin(a) * 3.5);
+                String wTag = "ut_warden_" + r.nextInt(1000000);
+                int count = Math.max(1, wardenCount);
+                for (int i = 0; i < count; i++) {
+                    double a = 2 * Math.PI * i / count;
+                    run(w, "summon warden %f %f %f {Tags:[\"%s\"]}",
+                        t.x + Math.cos(a) * 3.5, t.y + 4, t.z + Math.sin(a) * 3.5, wTag);
                 }
+                later(w, 400, "kill @e[tag=%s]", wTag);
+            }
+            case "Null Ender Pearl Rod" -> {
+                String me = p.getName().getString();
+                run(w, "execute as %s at @s run vexbot null pearlcannon", me);
+                int nCount = Math.max(1, Math.min(20, nullBotCount));
+                for (int i = 0; i < nCount; i++) {
+                    double a = 2 * Math.PI * i / nCount;
+                    later(w, 6 + i * 2, "execute as %s positioned %f %f %f run vexbot null portalspawn ~ ~ ~ 1 1 cluster",
+                        me, t.x + Math.cos(a) * 3.0, t.y, t.z + Math.sin(a) * 3.0);
+                }
+                damageAreaNoDrop(w, t.x, t.y, t.z, 5.0, 25.0f, p);
             }
             case "Null Rod" -> {
                 String me = p.getName().getString();
@@ -259,12 +355,12 @@ public class Mod implements ModInitializer {
                 run(w, "playsound minecraft:item.goat_horn.sound.0 master @a %d %d %d 2.0 1.0", x + 1, y + 1, z);
 
                 later(w, 8, "execute as %s positioned %d %d %d run vexbot spawn %s", me, x + 1, y, z, cmdBot);
-
-                String[] mats = {"netherite", "quartz", "netherite", "netherite"};
                 for (int i = 0; i < 4; i++) {
-                    later(w, 12, "item replace entity @e[name=\"%s\",limit=1] armor.%s[trim={pattern:\"flow\",material:\"%s\"}]",
-                        cmdBot, ARMOR[i], mats[i]);
+                    later(w, 12, "item replace entity @e[name=\"%s\",limit=1] armor.%s"
+                        + "[enchantments={protection:4,unbreaking:3},trim={pattern:\"silence\",material:\"amethyst\"}]",
+                        cmdBot, ARMOR[i]);
                 }
+                later(w, 12, "effect give @e[name=\"%s\",limit=1] minecraft:invisibility 20 0 true", cmdBot);
                 later(w, 14, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with crossbow"
                     + "[charged_projectiles=[{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
                     + "{explosions:[{shape:\"large_ball\",colors:[I;1118481,16777215]}]}}}]]", cmdBot);
@@ -274,56 +370,47 @@ public class Mod implements ModInitializer {
                 later(w, 30, "execute as %s run vexbot control %s hotbar 1", me, cmdBot);
                 later(w, 34, "execute as %s run vexbot control %s use", me, cmdBot);
 
-                later(w, 50, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z - 1);
-                later(w, 56, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z);
-                later(w, 60, "kill @e[name=\"%s\"]", cmdBot);
+                later(w, 52, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z - 1);
+                later(w, 58, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z);
+                later(w, 60, "gamerule showDeathMessages false");
+                later(w, 61, "kill @e[name=\"%s\",limit=1]", cmdBot);
+                later(w, 65, "gamerule showDeathMessages true");
 
+                int nCount = Math.max(1, Math.min(20, nullBotCount));
                 int[][] portals = {
-                    {-8, 0, 2}, {8, 0, 2}, {-12, 0, -4}, {12, 0, -4},
-                    {-6, 0, 9}, {6, 0, 9}, {0, 0, 12},
-                    {-7, 5, 3}, {7, 6, 3}, {0, 8, 5}, {-4, 10, -2}, {5, 9, -2}
+                    {-6, 0, 2}, {6, 0, 2}, {-8, 0, -3}, {8, 0, -3}, {0, 4, 4}
                 };
-
-                int t0 = 64;
                 for (int i = 0; i < portals.length; i++) {
-                    int ox = x + portals[i][0];
-                    int oy = y + portals[i][1];
-                    int oz = z + portals[i][2];
-                    int openAt = t0 + i * 2;
-
-                    later(w, openAt, "fill %d %d %d %d %d %d obsidian", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
-                    later(w, openAt + 1, "fill %d %d %d %d %d %d nether_portal[axis=x]", ox, oy, oz, ox + 1, oy + 2, oz);
-                    later(w, openAt + 3, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 3 3 cluster",
-                        me, ox + 1, oy, oz);
-                    later(w, 130, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                    int ox = x + portals[i][0], oy = y + portals[i][1], oz = z + portals[i][2];
+                    int at = 66 + i * 2;
+                    later(w, at, "fill %d %d %d %d %d %d obsidian", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                    later(w, at + 1, "fill %d %d %d %d %d %d nether_portal[axis=x]", ox, oy, oz, ox + 1, oy + 2, oz);
+                    later(w, 125, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
                 }
 
-                for (int f = 0; f < 4; f++) {
-                    int fx = x + (f - 1) * 4;
-                    int fy = y + 14 + (f % 2) * 2;
-                    int fz = z + 4;
-                    later(w, 76 + f * 6, "summon firework_rocket %d %d %d {LifeTime:1,"
-                        + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
-                        + "{explosions:[{shape:\"burst\",colors:[I;16777215,1118481]}]}}}}", fx, fy, fz);
-                }
+                later(w, 74, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ %d %d cluster",
+                    me, x + 1, y, z, nCount, nCount);
+                later(w, 80, "execute as %s run vexbot teamjoin null", me);
 
-                later(w, 72, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 5 5 cluster",
-                    me, x + 1, y, z);
-                later(w, 82, "execute as %s run vexbot teamjoin null", me);
-
-                later(w, 130, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
-                later(w, 131, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
+                later(w, 125, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
+                later(w, 126, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
             }
             case "RailGun" -> {
-                Vec3 d = p.getLookAngle();
-                String tag = "ut_arrow_" + r.nextInt(1000000);
-                for (int i = 0; i < 40; i++)
-                    run(w, "summon arrow %f %f %f {Tags:[\"%s\"],Motion:[%f,%f,%f],damage:100.0d,pickup:0b}",
-                        p.getX() + d.x * 2, p.getEyeY() + d.y * 2, p.getZ() + d.z * 2, tag,
-                        d.x * 4 + r.nextGaussian() * 0.05,
-                        d.y * 4 + r.nextGaussian() * 0.05,
-                        d.z * 4 + r.nextGaussian() * 0.05);
-                later(w, 80, "kill @e[tag=%s]", tag);
+                Vec3 eye = p.getEyePosition();
+                Vec3 dir = p.getLookAngle().normalize();
+                for (int step = 1; step <= 48; step++) {
+                    Vec3 pt = eye.add(dir.scale(step * 1.2));
+                    AABB hitBox = new AABB(pt.x - 2.6, pt.y - 2.2, pt.z - 2.6, pt.x + 2.6, pt.y + 2.2, pt.z + 2.6);
+                    for (LivingEntity target : w.getEntitiesOfClass(LivingEntity.class, hitBox)) {
+                        if (target != p && target.isAlive()) {
+                            target.hurt(w.damageSources().playerAttack(p), 9999.0f);
+                            if (target.isAlive()) {
+                                target.setHealth(0.0f);
+                                target.die(w.damageSources().playerAttack(p));
+                            }
+                        }
+                    }
+                }
             }
             case "Rain Rod" -> run(w, "weather rain 180s");
         }
