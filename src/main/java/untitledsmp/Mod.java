@@ -37,10 +37,15 @@ public class Mod implements ModInitializer {
         "Arachn1d_", "eggchan", "Lomedy", "NotSkrilley"
     );
 
-    static final Map<String, String[]> TRIMS = Map.of(
-        "FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"},
-        "Wemmbu", new String[]{null, "raiser amethyst", "raiser amethyst", "raiser amethyst"},
-        "SpokeIsHere", new String[]{"rib netherite", "rib redstone", "rib netherite", "rib netherite"}
+    static final Map<String, String[]> TRIMS = Map.ofEntries(
+        Map.entry("FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"}),
+        Map.entry("Wemmbu", new String[]{"tide diamond", "raiser amethyst", "raiser amethyst", "raiser amethyst"}),
+        Map.entry("SpokeIsHere", new String[]{"rib netherite", "rib redstone", "rib netherite", "rib netherite"}),
+        Map.entry("ManePear", new String[]{"sentry gold", "sentry gold", "ward emerald", "ward emerald"}),
+        Map.entry("eggchan", new String[]{"spire amethyst", "spire amethyst", "silence amethyst", "silence amethyst"}),
+        Map.entry("ParrotX2", new String[]{"coast emerald", "coast emerald", "tide diamond", "tide diamond"}),
+        Map.entry("PrinceZam", new String[]{"wild gold", "wild gold", "sentry gold", "sentry gold"}),
+        Map.entry("Ashswagg", new String[]{"vex redstone", "vex redstone", "rib redstone", "rib redstone"})
     );
 
     static final String[] ARMOR = {
@@ -75,45 +80,61 @@ public class Mod implements ModInitializer {
     static void kit(ServerLevel w, String bot) {
         String[] trim = TRIMS.getOrDefault(bot, new String[4]);
         for (int i = 0; i < 4; i++) {
-            String data = "enchantments={protection:4}";
+            String data = "enchantments={protection:4,unbreaking:3}";
             if (trim[i] != null) {
                 String[] s = trim[i].split(" ");
                 data += ",trim={pattern:\"" + s[0] + "\",material:\"" + s[1] + "\"}";
             }
-            later(w, 60, "item replace entity @e[name=%s,limit=1] armor.%s[%s]", bot, ARMOR[i], data);
+            later(w, 40, "item replace entity @e[name=%s,limit=1] armor.%s[%s]", bot, ARMOR[i], data);
         }
 
         switch (bot) {
             case "FlameFrags" -> {
-                // Carbonizer (buyulu spear/mizrak - ayni isim ve buyu)
-                later(w, 62, "item replace entity @e[name=%s,limit=1] weapon.mainhand with trident"
-                    + "[custom_name=\"Carbonizer\",enchantments={sharpness:5,unbreaking:3,loyalty:3,fire_aspect:2}]", bot);
-                // Fragger ve The Flame (kilic) + ayni bannerli kalkan (offhand)
-                later(w, 64, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
-                    + "[custom_name=\"Fragger\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3}]", bot);
-                later(w, 66, "item replace entity @e[name=%s,limit=1] inventory.2 with netherite_sword"
-                    + "[custom_name=\"The Flame\",enchantments={sharpness:5,fire_aspect:2,looting:3,unbreaking:3}]", bot);
-                later(w, 68, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
+                // Carbonizer (trident - ayni isim ve buyuler)
+                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with trident"
+                    + "[custom_name=\"Carbonizer\",enchantments={sharpness:5,unbreaking:3,loyalty:3,fire_aspect:2,mending:1}]", bot);
+                // Fragger ve The Flame (kiliclar) + bannerli kalkan (offhand)
+                later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
+                    + "[custom_name=\"Fragger\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3,mending:1}]", bot);
+                later(w, 48, "item replace entity @e[name=%s,limit=1] inventory.2 with netherite_sword"
+                    + "[custom_name=\"The Flame\",enchantments={sharpness:5,fire_aspect:2,looting:3,unbreaking:3,mending:1}]", bot);
+                later(w, 50, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
                     + "[custom_name=\"Flame Shield\",banner_patterns=[{pattern:\"stripe_center\",color:\"red\"},"
-                    + "{pattern:\"border\",color:\"black\"}],enchantments={unbreaking:3}]", bot);
+                    + "{pattern:\"border\",color:\"black\"}],enchantments={unbreaking:3,mending:1}]", bot);
             }
             case "Wemmbu" -> {
-                // Elytra
-                later(w, 62, "item replace entity @e[name=%s,limit=1] armor.chest with elytra"
-                    + "[custom_name=\"Wemmbu Elytra\",enchantments={unbreaking:3,mending:1}]", bot);
-                // Gambit (mace - wind_burst:2 + diger buyuler)
-                later(w, 64, "item replace entity @e[name=%s,limit=1] weapon.mainhand with mace"
-                    + "[custom_name=\"Gambit\",enchantments={wind_burst:2,density:5,breach:4,unbreaking:3}]", bot);
-                // Crucible (mace - wind_burst olmadan, breach + diger buyuler)
-                later(w, 66, "item replace entity @e[name=%s,limit=1] inventory.1 with mace"
-                    + "[custom_name=\"Crucible\",enchantments={breach:4,density:5,unbreaking:3,fire_aspect:2}]", bot);
+                // Elytra yok; Gambit (breach yok: density 5, mending 1, fire_aspect 2, unbreaking 3, wind_burst 2)
+                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with mace"
+                    + "[custom_name=\"Gambit\",enchantments={density:5,mending:1,fire_aspect:2,unbreaking:3,wind_burst:2}]", bot);
+                // Crucible (wind_burst olmadan breach + diger buyuler)
+                later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with mace"
+                    + "[custom_name=\"Crucible\",enchantments={breach:4,density:5,unbreaking:3,fire_aspect:2,mending:1}]", bot);
             }
             case "SpokeIsHere" -> {
-                // Sol eline VexBot /vexbot null totemofnull ile Totem of Null
-                later(w, 62, "execute as @e[name=%s,limit=1] run vexbot null totemofnull", bot);
-                later(w, 64, "item replace entity @e[name=%s,limit=1] weapon.offhand with "
+                later(w, 44, "execute as @e[name=%s,limit=1] run vexbot null totemofnull", bot);
+                later(w, 46, "item replace entity @e[name=%s,limit=1] weapon.offhand with "
                     + "totem_of_undying[custom_name=\"Totem of Null\",enchantment_glint_override=true]", bot);
+                later(w, 48, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+                    + "[custom_name=\"Spoke Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
             }
+            case "ManePear" -> {
+                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with trident"
+                    + "[custom_name=\"Mane Spear\",enchantments={sharpness:5,loyalty:3,unbreaking:3,mending:1}]", bot);
+                later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
+                    + "[custom_name=\"Speed Blade\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3}]", bot);
+            }
+            case "eggchan" -> {
+                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+                    + "[custom_name=\"Eggchan Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
+                later(w, 46, "item replace entity @e[name=%s,limit=1] weapon.offhand with writable_book"
+                    + "[custom_name=\"Eggchan Codex\",enchantment_glint_override=true]", bot);
+            }
+            case "ParrotX2" -> later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+                + "[custom_name=\"Farlands Edge\",enchantments={sharpness:5,unbreaking:3,mending:1}]", bot);
+            case "PrinceZam" -> later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_axe"
+                + "[custom_name=\"Zam Axe\",enchantments={sharpness:5,efficiency:5,unbreaking:3,mending:1}]", bot);
+            case "Ashswagg" -> later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
+                + "[custom_name=\"Ash Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3}]", bot);
         }
     }
 
@@ -218,51 +239,55 @@ public class Mod implements ModInitializer {
                 String me = p.getName().getString();
                 int px = p.getBlockX(), py = p.getBlockY(), pz = p.getBlockZ();
                 int x = px, y = py, z = pz + 5;
-                String cmdBot = "NullCmd_" + (1000 + r.nextInt(9000));
-                String nullSkin = "null"; // VexBot skins / team skins klasorundeki siyah null skin
+                String cmdTag = "ut_null_cmd_" + (1000 + r.nextInt(9000));
 
-                // 1. Portal cercevesi ve portal bloklari
+                // 1. Ana portal ve komutan cikisi
                 run(w, "fill %d %d %d %d %d %d obsidian", x - 1, y - 1, z, x + 2, y + 3, z);
                 run(w, "fill %d %d %d %d %d %d nether_portal[axis=x]", x, y, z, x + 1, y + 2, z);
+                run(w, "playsound minecraft:item.goat_horn.sound.0 master @a %d %d %d 2.0 1.0", x + 1, y + 1, z);
 
-                // 2. VexBot spawn komutuyla botu portal icinde cagir
-                later(w, 12, "execute as %s positioned %d %d %d run vexbot spawn %s",
-                    me, x + 1, y, z, cmdBot);
+                later(w, 12, "summon armor_stand %d %d %d {Tags:[\"%s\"],CustomName:\"_________\",CustomNameVisible:1b,"
+                    + "ShowArms:1b,NoGravity:1b,Silent:1b,"
+                    + "active_effects:[{id:\"minecraft:invisibility\",duration:400,amplifier:0,show_particles:0b}]}",
+                    x + 1, y, z + 1, cmdTag);
 
-                // 3. VexBot skins / team skins klasorundeki siyah null skinini uygula
-                later(w, 16, "execute as %s run vexbot skin set %s %s", me, cmdBot, nullSkin);
-
-                // 4. Portaldan disari yuruyerek ciksin ve ekipmanlarini alsin
-                later(w, 22, "tp @e[name=%s,limit=1] %d %d %d 0 0", cmdBot, x + 1, y, z - 2);
                 String[] mats = {"netherite", "quartz", "netherite", "netherite"};
                 for (int i = 0; i < 4; i++) {
-                    later(w, 24, "item replace entity @e[name=%s,limit=1] armor.%s[trim={pattern:\"flow\",material:\"%s\"}]",
-                        cmdBot, ARMOR[i], mats[i]);
+                    later(w, 14, "item replace entity @e[tag=%s,limit=1] armor.%s[trim={pattern:\"flow\",material:\"%s\"}]",
+                        cmdTag, ARMOR[i], mats[i]);
                 }
-                later(w, 24, "item replace entity @e[name=%s,limit=1] weapon.mainhand with crossbow", cmdBot);
-                later(w, 24, "item replace entity @e[name=%s,limit=1] weapon.offhand with firework_rocket", cmdBot);
+                later(w, 14, "item replace entity @e[tag=%s,limit=1] weapon.mainhand with crossbow", cmdTag);
+                later(w, 14, "item replace entity @e[tag=%s,limit=1] weapon.offhand with firework_rocket", cmdTag);
 
-                // Biraz ileri yurumesi icin kisa adim
-                later(w, 34, "tp @e[name=%s,limit=1] %d %d %d 0 -20", cmdBot, x + 1, y, z - 3);
+                later(w, 22, "tp @e[tag=%s,limit=1] %d %d %d 0 0", cmdTag, x + 1, y, z - 2);
+                later(w, 30, "tp @e[tag=%s,limit=1] %d %d %d 0 -20", cmdTag, x + 1, y, z - 3);
 
-                // 5. Havaya baksin (pitch -85) ve fisek'li crossbow'u atsin
-                later(w, 46, "tp @e[name=%s,limit=1] ~ ~ ~ ~ -85", cmdBot);
-                later(w, 48, "playsound minecraft:item.crossbow.shoot hostile @a %d %d %d 1.0 1.0", x + 1, y + 1, z - 3);
-                later(w, 48, "summon firework_rocket %d %d %d {Motion:[0.0,1.4,0.0],LifeTime:24,"
+                // 2. Havaya bakip fisek atisi
+                later(w, 40, "tp @e[tag=%s,limit=1] ~ ~ ~ ~ -85", cmdTag);
+                later(w, 42, "playsound minecraft:item.crossbow.shoot hostile @a %d %d %d 1.0 1.0", x + 1, y + 1, z - 3);
+                later(w, 42, "summon firework_rocket %d %d %d {Motion:[0.0,1.45,0.0],LifeTime:24,"
                     + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
-                    + "{explosions:[{shape:\"large_ball\",colors:[I;16777215,1118481]}]}}}}", x + 1, y + 2, z - 3);
+                    + "{explosions:[{shape:\"large_ball\",colors:[I;1118481,16777215]}]}}}}", x + 1, y + 2, z - 3);
 
-                // 6. Portala geri yuruyup girsin ve commander botunu temizlesin
-                later(w, 72, "tp @e[name=%s,limit=1] %d %d %d 0 0", cmdBot, x + 1, y, z - 1);
-                later(w, 82, "tp @e[name=%s,limit=1] %d %d %d 0 0", cmdBot, x + 1, y, z);
-                later(w, 88, "kill @e[name=%s]", cmdBot);
+                // 3. Komutan portala doner ve etrafta Null portallari + 5'li cluster acilir
+                later(w, 60, "tp @e[tag=%s,limit=1] %d %d %d 0 0", cmdTag, x + 1, y, z);
+                later(w, 66, "kill @e[tag=%s]", cmdTag);
 
-                // 7. Portaldan 5 adet Null ciksin ve takima katilsin
-                later(w, 94, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 5 5 cluster",
+                int[][] offsets = {{5, 0, 0}, {-5, 0, 0}, {0, 0, 5}, {0, 4, -4}};
+                for (int[] off : offsets) {
+                    int ox = x + off[0], oy = y + off[1], oz = z + off[2];
+                    later(w, 68, "fill %d %d %d %d %d %d obsidian", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                    later(w, 68, "fill %d %d %d %d %d %d nether_portal[axis=x]", ox, oy, oz, ox + 1, oy + 2, oz);
+                    later(w, 125, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                }
+
+                later(w, 72, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ 5 5 cluster",
                     me, x + 1, y, z);
-                later(w, 99, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
-                later(w, 100, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
-                later(w, 110, "execute as %s run vexbot teamjoin null", me);
+                later(w, 78, "execute as %s run vexbot teamjoin null", me);
+
+                // 4. Ana portali temizle (2 GB RAM dostu)
+                later(w, 125, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
+                later(w, 126, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
             }
             case "RailGun" -> {
                 Vec3 d = p.getLookAngle();
