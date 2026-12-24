@@ -1,0 +1,3 @@
+{"schemaVersion":1,"id":"untitledsmp","version":"0.2","name":"UnTitledSMP",
+ "entrypoints":{"main":["untitledsmp.Mod"],"client":["untitledsmp.Client"]},
+ "depends":{"minecraft":"1.21.11","fabric-api":"*","vexbot":"*"}}
