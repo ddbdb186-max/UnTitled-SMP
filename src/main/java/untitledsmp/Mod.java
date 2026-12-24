@@ -43,11 +43,9 @@ public class Mod implements ModInitializer {
         "Arachn1d_", "eggchan", "Lomedy", "NotSkrilley"
     );
 
-    // Settings uzerinden ayarlanabilen degerler
     static int nullBotCount = 5;
     static int wardenCount = 6;
 
-    // Wemmbu kask trimi bilincli olarak null (no trim), chest/legs/feet amethyst
     static final Map<String, String[]> TRIMS = Map.ofEntries(
         Map.entry("FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"}),
         Map.entry("Wemmbu", new String[]{null, "raiser amethyst", "sentry amethyst", "raiser amethyst"}),
@@ -125,7 +123,6 @@ public class Mod implements ModInitializer {
         later(w, 46, "item replace entity @e[name=\"%s\",limit=1] hotbar.7 with golden_apple[count=16]", bot);
         later(w, 47, "item replace entity @e[name=\"%s\",limit=1] hotbar.8 with ender_chest", bot);
 
-        // Strength II, Speed II, Fire Resistance iksirleri
         later(w, 48, "item replace entity @e[name=\"%s\",limit=1] inventory.9 with potion"
             + "[count=3,potion_contents={potion:\"minecraft:strong_strength\",custom_effects:[{id:\"minecraft:strength\",duration:6000,amplifier:1}]}]", bot);
         later(w, 49, "item replace entity @e[name=\"%s\",limit=1] inventory.10 with potion"
@@ -278,7 +275,6 @@ public class Mod implements ModInitializer {
                 }
             }
             case "Stab Shot" -> {
-                // Bedrock (-64) seviyesinden en uste (320) kadar dikey sutun; obsidiyen icinden gecmez / kirmaz
                 int bx = (int) Math.floor(t.x);
                 int bz = (int) Math.floor(t.z);
                 for (int y = -64; y <= 320; y += 3) {
@@ -304,7 +300,6 @@ public class Mod implements ModInitializer {
                 later(w, 2000, "kill @e[tag=%s]", tag);
             }
             case "Wither Shot" -> {
-                // Wither Cannon: obsidiyeni kirabilir + yogun wither kafatasi
                 for (int ring = 1; ring <= 6; ring++) {
                     double radius = ring * 2.0;
                     int count = 6 + ring * 3;
@@ -354,46 +349,55 @@ public class Mod implements ModInitializer {
                 run(w, "fill %d %d %d %d %d %d nether_portal[axis=x]", x, y, z, x + 1, y + 2, z);
                 run(w, "playsound minecraft:item.goat_horn.sound.0 master @a %d %d %d 2.0 1.0", x + 1, y + 1, z);
 
-                later(w, 8, "execute as %s positioned %d %d %d run vexbot spawn %s", me, x + 1, y, z, cmdBot);
+                later(w, 8, "execute as %s positioned %d %d %d run vexbot spawn %s", me, x + 1, y, z - 1, cmdBot);
                 for (int i = 0; i < 4; i++) {
                     later(w, 12, "item replace entity @e[name=\"%s\",limit=1] armor.%s"
                         + "[enchantments={protection:4,unbreaking:3},trim={pattern:\"silence\",material:\"amethyst\"}]",
                         cmdBot, ARMOR[i]);
                 }
-                later(w, 12, "effect give @e[name=\"%s\",limit=1] minecraft:invisibility 20 0 true", cmdBot);
                 later(w, 14, "item replace entity @e[name=\"%s\",limit=1] hotbar.0 with crossbow"
                     + "[charged_projectiles=[{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
                     + "{explosions:[{shape:\"large_ball\",colors:[I;1118481,16777215]}]}}}]]", cmdBot);
 
-                later(w, 20, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z - 2);
-                later(w, 26, "execute as %s run vexbot control %s look up", me, cmdBot);
-                later(w, 30, "execute as %s run vexbot control %s hotbar 1", me, cmdBot);
-                later(w, 34, "execute as %s run vexbot control %s use", me, cmdBot);
+                later(w, 22, "execute as %s run vexbot control %s look up", me, cmdBot);
+                later(w, 27, "execute as %s run vexbot control %s hotbar 1", me, cmdBot);
+                later(w, 32, "execute as %s run vexbot control %s use", me, cmdBot);
 
-                later(w, 52, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z - 1);
-                later(w, 58, "tp @e[name=\"%s\",limit=1] %d %d %d", cmdBot, x + 1, y, z);
+                later(w, 46, "execute as %s run vexbot control %s look down", me, cmdBot);
+                later(w, 50, "execute as %s run vexbot control %s forward", me, cmdBot);
+                later(w, 58, "execute as %s run vexbot control %s stop", me, cmdBot);
                 later(w, 60, "gamerule showDeathMessages false");
                 later(w, 61, "kill @e[name=\"%s\",limit=1]", cmdBot);
-                later(w, 65, "gamerule showDeathMessages true");
+                later(w, 64, "gamerule showDeathMessages true");
 
                 int nCount = Math.max(1, Math.min(20, nullBotCount));
                 int[][] portals = {
-                    {-6, 0, 2}, {6, 0, 2}, {-8, 0, -3}, {8, 0, -3}, {0, 4, 4}
+                    {-7, 0, 2}, {7, 0, 2}, {-10, 0, -3}, {10, 0, -3}, {0, 0, 9},
+                    {-6, 5, 3}, {6, 6, 3}, {0, 8, 5}, {-4, 10, -2}, {4, 9, -2}
                 };
                 for (int i = 0; i < portals.length; i++) {
                     int ox = x + portals[i][0], oy = y + portals[i][1], oz = z + portals[i][2];
                     int at = 66 + i * 2;
                     later(w, at, "fill %d %d %d %d %d %d obsidian", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
                     later(w, at + 1, "fill %d %d %d %d %d %d nether_portal[axis=x]", ox, oy, oz, ox + 1, oy + 2, oz);
-                    later(w, 125, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                    later(w, 130, "fill %d %d %d %d %d %d air", ox - 1, oy - 1, oz, ox + 2, oy + 3, oz);
+                }
+
+                for (int f = 0; f < 4; f++) {
+                    int fx = x + (f - 1) * 4;
+                    int fy = y + 13 + (f % 2) * 2;
+                    int fz = z + 4;
+                    later(w, 72 + f * 5, "summon firework_rocket %d %d %d {LifeTime:1,"
+                        + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":"
+                        + "{explosions:[{shape:\"burst\",colors:[I;16777215,1118481]}]}}}}", fx, fy, fz);
                 }
 
                 later(w, 74, "execute as %s positioned %d %d %d run vexbot null portalspawn ~ ~ ~ %d %d cluster",
                     me, x + 1, y, z, nCount, nCount);
                 later(w, 80, "execute as %s run vexbot teamjoin null", me);
 
-                later(w, 125, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
-                later(w, 126, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
+                later(w, 130, "fill %d %d %d %d %d %d air", x - 1, y, z, x + 2, y + 3, z);
+                later(w, 131, "fill %d %d %d %d %d %d grass_block", x - 1, y - 1, z, x + 2, y - 1, z);
             }
             case "RailGun" -> {
                 Vec3 eye = p.getEyePosition();
