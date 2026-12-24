@@ -29,14 +29,20 @@ public class Client implements ClientModInitializer {
     }
 
     static class Menu extends Screen {
-        static final int W = 360, H = 230;
+        static final int W = 360, H = 236;
         final String[] tabs = {"Home", "Orbitals", "Kits", "Bots", "Teams", "Maps", "Settings"};
-        final String[] names = {"Nuke Shot", "Stab Shot", "Wolf Rod", "Wither Shot",
-            "Warden Rod", "RailGun", "Rain Rod", "Null Rod"};
-        final Item[] icons = {Items.TNT, Items.BEDROCK, Items.BONE, Items.WITHER_SKELETON_SKULL,
-            Items.SCULK_SHRIEKER, Items.CROSSBOW, Items.WATER_BUCKET, Items.ENDER_PEARL};
-        final String[] bots = {"FlameFrags", "Wemmbu", "SpokeIsHere", "ManePear", "ParrotX2",
-            "Ashswagg", "PrinceZam", "Loppezz", "Arachn1d_", "eggchan", "Lomedy", "NotSkrilley"};
+        final String[] names = {
+            "Nuke Shot", "Stab Shot", "Wolf Rod", "Wither Shot",
+            "Warden Rod", "RailGun", "Rain Rod", "Null Rod"
+        };
+        final Item[] icons = {
+            Items.TNT, Items.BEDROCK, Items.BONE, Items.WITHER_SKELETON_SKULL,
+            Items.SCULK_SHRIEKER, Items.CROSSBOW, Items.WATER_BUCKET, Items.ENDER_PEARL
+        };
+        final String[] bots = {
+            "FlameFrags", "Wemmbu", "SpokeIsHere", "ManePear", "ParrotX2",
+            "Ashswagg", "PrinceZam", "Loppezz", "Arachn1d_", "eggchan", "Lomedy", "NotSkrilley"
+        };
         final int[] sizes = {45, 50, 60, 65, 100};
         int tab = 1;
 
@@ -116,11 +122,10 @@ public class Client implements ClientModInitializer {
                     boolean gun = names[i].equals("RailGun");
                     minecraft.player.connection.sendCommand("give @s "
                         + (gun ? "crossbow" : "fishing_rod") + "[custom_name=\"" + names[i]
-                        + "\",damage=" + (gun ? 464 : 63) + "]");
+                        + "\",damage=0]");
                     onClose();
                 } else if (tab == 3 && b < bots.length) {
                     minecraft.player.connection.sendCommand("vexbot spawn " + bots[b]);
-                    minecraft.player.connection.sendCommand("skin set mojang " + bots[b] + " " + bots[b]);
                     onClose();
                 }
                 done();
