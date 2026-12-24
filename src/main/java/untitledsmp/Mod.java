@@ -90,17 +90,22 @@ public class Mod implements ModInitializer {
 
         switch (bot) {
             case "FlameFrags" -> {
-                // Carbonizer (trident - ayni isim ve buyuler)
-                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with trident"
-                    + "[custom_name=\"Carbonizer\",enchantments={sharpness:5,unbreaking:3,loyalty:3,fire_aspect:2,mending:1}]", bot);
-                // Fragger ve The Flame (kiliclar) + bannerli kalkan (offhand)
+                // Carbonizer (Netherite Spear + Lunge III + diger buyuler)
+                later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_spear"
+                    + "[custom_name=\"Carbonizer\",enchantments={lunge:3,sharpness:5,fire_aspect:2,knockback:2,looting:3,unbreaking:3,mending:1}]", bot);
+                // Fragger ve The Flame (kiliclar)
                 later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with netherite_sword"
                     + "[custom_name=\"Fragger\",enchantments={sharpness:5,fire_aspect:2,sweeping_edge:3,unbreaking:3,mending:1}]", bot);
                 later(w, 48, "item replace entity @e[name=%s,limit=1] inventory.2 with netherite_sword"
                     + "[custom_name=\"The Flame\",enchantments={sharpness:5,fire_aspect:2,looting:3,unbreaking:3,mending:1}]", bot);
+                // FlameFrags bannerli kalkan (offhand)
                 later(w, 50, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
-                    + "[custom_name=\"Flame Shield\",banner_patterns=[{pattern:\"stripe_center\",color:\"red\"},"
-                    + "{pattern:\"border\",color:\"black\"}],enchantments={unbreaking:3,mending:1}]", bot);
+                    + "[custom_name=\"Flame Shield\",banner_patterns=["
+                    + "{pattern:\"flower\",color:\"yellow\"},"
+                    + "{pattern:\"rhombus\",color:\"black\"},"
+                    + "{pattern:\"gradient_up\",color:\"red\"},"
+                    + "{pattern:\"small_stripes\",color:\"yellow\"}],"
+                    + "enchantments={unbreaking:3,mending:1}]", bot);
             }
             case "Wemmbu" -> {
                 // Elytra yok; Gambit (breach yok: density 5, mending 1, fire_aspect 2, unbreaking 3, wind_burst 2)
@@ -109,6 +114,12 @@ public class Mod implements ModInitializer {
                 // Crucible (wind_burst olmadan breach + diger buyuler)
                 later(w, 46, "item replace entity @e[name=%s,limit=1] inventory.1 with mace"
                     + "[custom_name=\"Crucible\",enchantments={breach:4,density:5,unbreaking:3,fire_aspect:2,mending:1}]", bot);
+                // Wemmbu bannerli kalkan (offhand)
+                later(w, 48, "item replace entity @e[name=%s,limit=1] weapon.offhand with shield"
+                    + "[custom_name=\"Wemmbu Shield\",banner_patterns=["
+                    + "{pattern:\"half_horizontal\",color:\"purple\"},"
+                    + "{pattern:\"piglin\",color:\"black\"}],"
+                    + "enchantments={unbreaking:3,mending:1}]", bot);
             }
             case "SpokeIsHere" -> {
                 later(w, 44, "execute as @e[name=%s,limit=1] run vexbot null totemofnull", bot);
@@ -116,6 +127,14 @@ public class Mod implements ModInitializer {
                     + "totem_of_undying[custom_name=\"Totem of Null\",enchantment_glint_override=true]", bot);
                 later(w, 48, "item replace entity @e[name=%s,limit=1] weapon.mainhand with netherite_sword"
                     + "[custom_name=\"Spoke Blade\",enchantments={sharpness:5,fire_aspect:2,unbreaking:3,mending:1}]", bot);
+                later(w, 50, "item replace entity @e[name=%s,limit=1] inventory.1 with shield"
+                    + "[custom_name=\"Spoke Shield\",banner_patterns=["
+                    + "{pattern:\"gradient_up\",color:\"lime\"},"
+                    + "{pattern:\"gradient_up\",color:\"light_blue\"},"
+                    + "{pattern:\"gradient_up\",color:\"yellow\"},"
+                    + "{pattern:\"gradient_up\",color:\"red\"},"
+                    + "{pattern:\"stripe_center\",color:\"white\"}],"
+                    + "enchantments={unbreaking:3,mending:1}]", bot);
             }
             case "ManePear" -> {
                 later(w, 44, "item replace entity @e[name=%s,limit=1] weapon.mainhand with trident"
