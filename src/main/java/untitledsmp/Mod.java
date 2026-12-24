@@ -47,11 +47,11 @@ public class Mod implements ModInitializer {
     static int wardenCount = 6;
 
     static final Map<String, String[]> TRIMS = Map.ofEntries(
-        Map.entry("FlameFrags", new String[]{"rib redstone", "rib redstone", "rib gold", "silence gold"}),
+        Map.entry("FlameFrags", new String[]{"rib redstone", "eye redstone", "rib gold", "silence gold"}),
         Map.entry("Wemmbu", new String[]{null, "raiser amethyst", "sentry amethyst", "raiser amethyst"}),
         Map.entry("SpokeIsHere", new String[]{"rib netherite", "rib redstone", "rib netherite", "rib netherite"}),
-        Map.entry("ManePear", new String[]{"rib resin", "rib resin", "rib resin", "rib resin"}),
-        Map.entry("eggchan", new String[]{"silence amethyst", "silence amethyst", "silence amethyst", "silence amethyst"}),
+        Map.entry("ManePear", new String[]{"rib resin", "eye resin", "rib resin", "rib resin"}),
+        Map.entry("eggchan", new String[]{"silence lapis lazuli", "silence redstone", "silence gold", "silence emerald"}),
         Map.entry("ParrotX2", new String[]{"coast emerald", "coast emerald", "tide diamond", "tide diamond"}),
         Map.entry("PrinceZam", new String[]{"wild gold", "wild gold", "sentry gold", "sentry gold"}),
         Map.entry("Ashswagg", new String[]{"silence amethyst", "silence amethyst", "silence quartz", "silence quartz"}),
